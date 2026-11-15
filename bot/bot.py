@@ -13,6 +13,11 @@ Comandos no chat:
     /novo              começa uma conversa nova (esquece o contexto)
     /arquivo <caminho> envia um arquivo do acervo (pdf, pptx, md...)
     /id                mostra seu id do Telegram
+
+Áudios: mensagens de voz gravadas no chat são transcritas e tratadas como pedido
+ao Claude. Áudios encaminhados ou arquivos de áudio são só transcritos (se vierem
+com legenda, a legenda vira o pedido, com a transcrição anexada). A transcrição é
+local, com faster-whisper (modelo em WHISPER_MODEL, padrão "small").
 """
 
 import json
@@ -35,6 +40,8 @@ CLAUDE = os.environ.get("CLAUDE_BIN", "claude")
 CLAUDE_TIMEOUT = int(os.environ.get("CLAUDE_TIMEOUT", "900"))
 API = f"https://api.telegram.org/bot{TOKEN}"
 MAX_MSG = 4000  # limite do Telegram é 4096
+WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "small")
+_whisper = None
 
 # O que o Claude pode fazer sem pedir permissão (não há ninguém para aprovar no celular).
 ALLOWED_TOOLS = [
@@ -95,6 +102,23 @@ def send_file(chat_id, rel_path):
         send_text(chat_id, f"Não consegui enviar {path.name}: {e.read().decode(errors='replace')[:300]}")
 
 
+def download_file(file_id):
+    info = tg("getFile", file_id=file_id)["result"]
+    with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{info['file_path']}", timeout=300) as r:
+        return r.read()
+
+
+def transcribe(file_id):
+    global _whisper
+    if _whisper is None:
+        from faster_whisper import WhisperModel  # import tardio: só carrega quando chega áudio
+        log("carregando modelo whisper", WHISPER_MODEL)
+        _whisper = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
+    import io
+    segments, _ = _whisper.transcribe(io.BytesIO(download_file(file_id)), language="pt", vad_filter=True)
+    return " ".join(seg.text.strip() for seg in segments).strip()
+
+
 def load_sessions():
     try:
         return json.loads(STATE_FILE.read_text())
@@ -139,8 +163,31 @@ def handle(msg, sessions):
         log("recusado", user_id, text[:50])
         send_text(chat_id, "Acesso não autorizado.")
         return
+    media = msg.get("voice") or msg.get("audio") or msg.get("video_note")
+    if media:
+        if media.get("file_size", 0) > 20 * 1024 * 1024:
+            send_text(chat_id, "Áudio maior que 20 MB; o Telegram não deixa o bot baixar.")
+            return
+        tg("sendChatAction", chat_id=chat_id, action="typing")
+        try:
+            transcript = transcribe(media["file_id"])
+        except Exception as e:
+            log("erro na transcrição:", repr(e))
+            send_text(chat_id, f"Não consegui transcrever o áudio: {e}")
+            return
+        if not transcript:
+            send_text(chat_id, "Não entendi nada no áudio.")
+            return
+        send_text(chat_id, f"🎤 {transcript}")
+        own_voice = "voice" in msg and "forward_origin" not in msg and "forward_date" not in msg
+        if text:
+            text = f"{text}\n\nTranscrição do áudio:\n{transcript}"
+        elif own_voice:
+            text = transcript
+        else:
+            return  # áudio encaminhado sem legenda: só transcreve
     if not text:
-        send_text(chat_id, "Por enquanto só entendo texto.")
+        send_text(chat_id, "Por enquanto entendo texto e áudio.")
         return
     if text in ("/start", "/novo"):
         sessions.pop(str(chat_id), None)

@@ -12,6 +12,11 @@ if [ ! -f "$conf" ]; then
   exit 0
 fi
 
+# Ambiente Python próprio com o faster-whisper (transcrição de áudios).
+venv="$HOME/.local/share/ibm-bot/venv"
+[ -x "$venv/bin/python" ] || uv venv --python 3.13 "$venv"
+uv pip install --python "$venv/bin/python" -q faster-whisper "av<19"  # av 19 quebra o faster-whisper 1.2
+
 cp "$here/ibm-bot.service" "$HOME/.config/systemd/user/"
 systemctl --user daemon-reload
 systemctl --user enable --now ibm-bot.service
