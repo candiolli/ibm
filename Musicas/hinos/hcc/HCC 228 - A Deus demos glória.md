@@ -74,6 +74,42 @@ acordes impressos na linha de cima da partitura.
 | Db | C |
 | Eb · Eb7 | D · D7 |
 
+## Violão em F: capotraste na 1ª casa, formas de E
+
+Um tom e meio abaixo do original (soa em F). Com o capotraste na 1ª casa, toque
+estas formas:
+
+```
+1.
+E      B7    E           B         E
+A Deus demos glória, com grande fervor;
+    A        E        F#7       B
+seu Filho bendito por nós todos deu.
+B7  E        B7   E     B        E
+A   graça concede a qualquer pecador,
+E7  A            E  B  E    E/B   B7  E
+a-  brindo-lhe a porta de entrada no  céu.
+
+Estribilho:
+E
+Exultai! Exultai!
+        (B  E)  B       B7
+Vinde todos lou-var a Jesus, Salvador,
+  E        B7  E
+a Jesus, Reden-tor.
+(B7 E)    B7    E          B         E
+A    Deus demos glória, porquanto do céu
+E7  A        E  B  E   E/B   B7  E
+seu Filho bendi-to por nós todos deu.
+```
+
+| Tom real (F) | Forma (capo 1) |
+|---|---|
+| F · F7 · F/C | E · E7 · E/B |
+| G7 | F#7 |
+| B♭ | A |
+| C · C7 | B · B7 |
+
 ---
 
 *Letra e música em domínio público (1875). © da tradução JUERP. Uso interno do
